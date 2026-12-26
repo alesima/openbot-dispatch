@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Dispatch a task file to an OpenBot shared drop folder.
+
+Coding agents (opencode, Claude Code, Codex, ...) write a markdown task
+file during a session; this CLI turns it into a `pending-*.md` drop under
+~/OpenBot/Shared/<bucket>/ — the file-drop contract OpenBot agents already
+read in the app. No network, no credentials: file in, pending file out.
+
+Two-step flow for agents: run with --dry-run first and show the payload
+to the user, then dispatch for real after confirmation.
+"""
+
+import argparse
+import os
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+DEFAULT_ROOT = "~/OpenBot/Shared"
+
+
+def slugify(text):
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    slug = slug[:40].rstrip("-")
+    return slug or "untitled"
+
+
+def default_instructions(target):
+    if target == "dev.to":
+        return (
+            "Publish the article below on dev.to (title, body and tags as given). "
+            "Create it as published unless told otherwise, then report the URL back here."
+        )
+    return "Process the content below per your briefing and report back."
+
+
+def build_payload(bucket, target, title, source, instructions, content, now):
+    header = [
+        f"# {bucket} — pending dispatch {now.strftime('%Y-%m-%d %H:%M')}",
+        "",
+        f"- target: {target}",
+        f"- title: {title}",
+        f"- source: {source}",
+        f"- task: {instructions}",
+        "",
+        "## Content",
+        "",
+    ]
+    return "\n".join(header) + content.rstrip("\n") + "\n"
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="openbot-dispatch",
+        description="Dispatch a task file to an OpenBot shared drop (pending-*.md).",
+    )
+    parser.add_argument("file", help="Markdown task file to dispatch")
+    parser.add_argument("--bucket", default="conteudo", help="Drop bucket under the shared root (default: conteudo)")
+    parser.add_argument("--root", default=None, help="Shared root (default: $OPENBOT_ROOT or ~/OpenBot/Shared)")
+    parser.add_argument("--target", default="", help='Target label (e.g. "dev.to")')
+    parser.add_argument("--title", default=None, help="Task title (default: file stem)")
+    parser.add_argument("--instructions", default=None, help="Task instructions for the receiving agent")
+    parser.add_argument("--dry-run", action="store_true", help="Print the payload instead of writing the drop")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.bucket) or ".." in args.bucket:
+        print(f"error: invalid bucket name: {args.bucket!r}", file=sys.stderr)
+        return 2
+
+    source = Path(args.file).expanduser()
+    try:
+        content = source.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"error: cannot read {source}: {exc}", file=sys.stderr)
+        return 2
+    if not content.strip():
+        print(f"error: {source} is empty", file=sys.stderr)
+        return 2
+
+    title = args.title or source.stem
+    instructions = args.instructions or default_instructions(args.target)
+    now = datetime.now()
+    payload = build_payload(
+        bucket=args.bucket,
+        target=args.target,
+        title=title,
+        source=str(source.resolve()),
+        instructions=instructions,
+        content=content,
+        now=now,
+    )
+
+    if args.dry_run:
+        sys.stdout.write(payload)
+        return 0
+
+    root = Path(args.root or os.environ.get("OPENBOT_ROOT") or DEFAULT_ROOT).expanduser()
+    drop_dir = root / args.bucket
+    try:
+        drop_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        path = drop_dir / f"pending-{now.strftime('%Y-%m-%d-%H%M%S')}-{slugify(title)}.md"
+        path.write_text(payload, encoding="utf-8")
+    except OSError as exc:
+        print(f"error: cannot write dispatch to {drop_dir}: {exc}", file=sys.stderr)
+        return 1
+
+    print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
