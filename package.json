@@ -1,0 +1,15 @@
+{
+  "name": "openbot-dispatch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./plugins/openbot-dispatch.ts"
+  },
+  "files": [
+    "plugins/openbot-dispatch.ts"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  }
+}

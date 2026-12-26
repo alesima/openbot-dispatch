@@ -27,9 +27,37 @@ conteudo") and it acts with its own logins, browser and tools. No
 network, no credentials in this tool, no API guessing: file in,
 pending file out.
 
-## Install
+## OpenCode plugin (recommended for OpenCode users)
 
-Single Python 3 stdlib script, no dependencies:
+A native `openbot_dispatch` tool inside your OpenCode sessions — the
+agent previews (`dryRun`), shows you the payload, and dispatches only
+after you confirm in chat. The tool asks through OpenCode's permission
+system (`openbot.dispatch`), so you can allow/ask/deny it like any
+other action.
+
+Global install (all projects):
+
+```sh
+cp plugins/openbot-dispatch.ts ~/.config/opencode/plugins/
+```
+
+Per-project: copy it into `.opencode/plugins/` in the repo. Package
+install also works: `opencode plugin add github:alesima/openbot-dispatch`.
+
+Optional plugin options (`root`, `bucket`) can be set with the object
+form in `opencode.json(c)`; defaults are `~/OpenBot/Shared` and
+`conteudo` (env `OPENBOT_ROOT` overrides the root).
+
+Example prompt in OpenCode:
+
+> Research X, write the task file with an explicit task section,
+> preview the OpenBot dispatch with dryRun, show me, then dispatch to
+> bucket `conteudo`.
+
+## Install (CLI, any agent)
+
+Single Python 3 stdlib script, no dependencies — for Claude Code,
+Codex, herdr panes, or anywhere without OpenCode plugins:
 
 ```sh
 cp openbot-dispatch ~/.local/bin/
@@ -84,7 +112,8 @@ bucket), `1` write failure.
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v   # CLI
+npm install && node --test tests/plugin.test.mjs  # OpenCode plugin
 ```
 
 ## License
