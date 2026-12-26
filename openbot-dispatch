@@ -26,13 +26,8 @@ def slugify(text):
     return slug or "untitled"
 
 
-def default_instructions(target):
-    if target == "dev.to":
-        return (
-            "Publish the article below on dev.to (title, body and tags as given). "
-            "Create it as published unless told otherwise, then report the URL back here."
-        )
-    return "Process the content below per your briefing and report back."
+def default_instructions():
+    return "Execute the task described in the content below and report back."
 
 
 def build_payload(bucket, target, title, source, instructions, content, now):
@@ -58,7 +53,7 @@ def parse_args(argv=None):
     parser.add_argument("file", help="Markdown task file to dispatch")
     parser.add_argument("--bucket", default="conteudo", help="Drop bucket under the shared root (default: conteudo)")
     parser.add_argument("--root", default=None, help="Shared root (default: $OPENBOT_ROOT or ~/OpenBot/Shared)")
-    parser.add_argument("--target", default="", help='Target label (e.g. "dev.to")')
+    parser.add_argument("--target", default="", help="Free-form target label (metadata only)")
     parser.add_argument("--title", default=None, help="Task title (default: file stem)")
     parser.add_argument("--instructions", default=None, help="Task instructions for the receiving agent")
     parser.add_argument("--dry-run", action="store_true", help="Print the payload instead of writing the drop")
@@ -83,7 +78,7 @@ def main(argv=None):
         return 2
 
     title = args.title or source.stem
-    instructions = args.instructions or default_instructions(args.target)
+    instructions = args.instructions or default_instructions()
     now = datetime.now()
     payload = build_payload(
         bucket=args.bucket,

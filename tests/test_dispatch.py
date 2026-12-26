@@ -25,16 +25,21 @@ class DispatchTestCase(unittest.TestCase):
         )
 
     def test_dry_run_prints_payload_and_writes_nothing(self):
-        result = self.dispatch("--dry-run", "--target", "dev.to", "--title", "My Post")
+        result = self.dispatch("--dry-run", "--target", "publish", "--title", "My Post")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("# conteudo — pending dispatch", result.stdout)
-        self.assertIn("- target: dev.to", result.stdout)
-        self.assertIn("Publish the article below on dev.to", result.stdout)
+        self.assertIn("- target: publish", result.stdout)
+        self.assertIn("Execute the task described in the content below", result.stdout)
         self.assertIn("body text", result.stdout)
         self.assertFalse(self.root.exists())
 
+    def test_custom_instructions_preserved_verbatim(self):
+        result = self.dispatch("--dry-run", "--instructions", "Do exactly X, then report Y.")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("- task: Do exactly X, then report Y.", result.stdout)
+
     def test_send_writes_pending_drop_in_default_bucket(self):
-        result = self.dispatch("--target", "dev.to", "--title", "My Post")
+        result = self.dispatch("--target", "publish", "--title", "My Post")
         self.assertEqual(result.returncode, 0, result.stderr)
         path = Path(result.stdout.strip())
         self.assertTrue(path.is_file())
@@ -52,7 +57,7 @@ class DispatchTestCase(unittest.TestCase):
         path = Path(result.stdout.strip())
         self.assertEqual(path.parent.name, "outreach")
         text = path.read_text(encoding="utf-8")
-        self.assertIn("Process the content below per your briefing", text)
+        self.assertIn("Execute the task described in the content below", text)
 
     def test_title_defaults_to_file_stem(self):
         result = self.dispatch("--dry-run")

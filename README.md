@@ -12,13 +12,13 @@ process it), `openbot-dispatch` turns a markdown file into a
 ~/OpenBot/Shared/<bucket>/pending-<timestamp>-<slug>.md
 # conteudo — pending dispatch 2026-12-26 14:32
 
-- target: dev.to
-- title: One toggle for every AI coding agent in Neovim
-- source: /abs/path/to/article.md
-- task: Publish the article below on dev.to ...
+- target: publish
+- title: task
+- source: /abs/path/to/task.md
+- task: Execute the task described in the content below and report back.
 
 ## Content
-...
+... (the task file, verbatim: your discovery notes + the explicit task)
 ```
 
 OpenBot agents already read `pending-*.md` drops in the app — you
@@ -42,19 +42,20 @@ Two-step flow (recommended inside agent sessions — show the human the
 payload before dispatching):
 
 ```sh
-# 1. Preview exactly what would be dispatched
-openbot-dispatch article.md --target dev.to --dry-run
+# 1. The agent wrote task.md during the session (discovery + explicit task).
+#    Preview exactly what would be dispatched:
+openbot-dispatch task.md --bucket conteudo --dry-run
 
-# 2. After confirmation, dispatch for real
-openbot-dispatch article.md --target dev.to
-# -> ~/OpenBot/Shared/conteudo/pending-2026-12-26-143000-one-toggle-for-every-ai-coding-agent.md
+# 2. After you confirm in chat, dispatch for real:
+openbot-dispatch task.md --bucket conteudo
+# -> ~/OpenBot/Shared/conteudo/pending-<timestamp>-task.md
 ```
 
 Options:
 
 - `--bucket` — drop bucket under the shared root (default: `conteudo`)
 - `--root` — shared root (default: `$OPENBOT_ROOT` or `~/OpenBot/Shared`)
-- `--target` — target label, e.g. `dev.to` (selects canned instructions)
+- `--target` — free-form target label (metadata only; no special-casing)
 - `--title` — task title (default: file stem)
 - `--instructions` — override the task instructions for the receiving agent
 - `--dry-run` — print the payload, write nothing
@@ -64,12 +65,13 @@ bucket), `1` write failure.
 
 ## Agent workflow (opencode / Claude Code / Codex)
 
-1. The coding agent writes the task file (findings, draft, article).
-2. Agent runs `openbot-dispatch <file> --target <x> --dry-run` and
+1. The coding agent writes the task file: discovery notes plus an
+   explicit task section ("Task for the OpenBot agent: ...").
+2. Agent runs `openbot-dispatch <file> --bucket <b> --dry-run` and
    shows you the payload in chat.
 3. You confirm; agent re-runs without `--dry-run`.
 4. In OpenBot, prompt the receiving agent to process the pending drop
-   in that bucket. It publishes/acts and reports back in the app.
+   in that bucket. It executes the task and reports back in the app.
 
 ## Safety
 
